@@ -69,7 +69,7 @@ void Reset() {
     if (std::filesystem::exists("data/navmeshes/")) {
         auto navmesh_dir = std::filesystem::directory_iterator("data/navmeshes/");
         for (auto& navmesh_file : navmesh_dir) {
-            if (navmesh_file.is_regular_file() && navmesh_file.path().extension() == ".navmesh") {
+            if (navmesh_file.is_regular_file() && navmesh_file.path().extension() == ".nav") {
                 auto navmesh_name = navmesh_file.path().stem().string();
                 auto navmesh_object = std::make_shared<Navmesh>(navmesh_manager, navmesh_name);
                 ((Object*) navmesh_manager)->AddChild(navmesh_object);
@@ -223,7 +223,7 @@ void ReadEntityDefinition(File& file, const char* path) {
 }
 
 void Init() {
-    for (const auto &entry : std::filesystem::recursive_directory_iterator("data/")) {
+    for (const auto &entry : std::filesystem::recursive_directory_iterator("./")) {
         if (entry.path().extension() != ".entdef") continue;
         
         auto path = entry.path().string();

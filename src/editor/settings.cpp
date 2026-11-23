@@ -34,7 +34,7 @@ using namespace tram;
 void Load() {
     //SetSystemLoggingSeverity(System::SYSTEM_PLATFORM, SEVERITY_WARNING);
     
-    std::ifstream file ("data/editor_settings.ini");
+    std::ifstream file ("editor_settings.ini");
     
     if (file.is_open()) {
         std::string line;
@@ -65,7 +65,7 @@ void Load() {
 
 /// Writes the Settings to disk.
 void Save() {
-    std::ofstream file ("data/editor_settings.ini");
+    std::ofstream file ("editor_settings.ini");
     
     if (file.is_open()) {
         for (auto& entry : setting_map) {
