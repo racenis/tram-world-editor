@@ -7,20 +7,31 @@ namespace Editor {
 
 class Navmesh : public Object {
 public:
+    class Node;
+    
+    enum EdgeType {
+        AB,
+        BA,
+        BI
+    };
+    
+    struct Edge {
+        Node* a;
+        Node* b;
+        EdgeType type;
+        bool dormant;
+    };
+    
     class Node : public Object {
     public:
         Node (Object* parent) : Object(parent) {
-            properties["id"] = GetNewID();
-            properties["next-id"] = 0;
-            properties["prev-id"] = 0;
-            properties["left-id"] = 0;
-            properties["right-id"] = 0;
-            properties["position-x"] = 0.0f;
-            properties["position-y"] = 0.0f;
-            properties["position-z"] = 0.0f;
+            properties["index"] = PropertyValue::UInt(parent->GetChildren().size());
+            properties["position-x"] = Viewport::CURSOR_X;
+            properties["position-y"] = Viewport::CURSOR_Y;
+            properties["position-z"] = Viewport::CURSOR_Z;
         }
         
-        std::string_view GetName() { return "navmesh-node"; }
+        std::string_view GetName() { return "navmesh_node"; }
         
         bool IsChildrenTreeable() { return false; }
         bool IsChildrenListable() { return false; }
@@ -29,22 +40,25 @@ public:
         bool IsEditable() { return true; }
         bool IsCopyable() { return true; }
         
+        std::shared_ptr<Object> Extrude();
+        void Connect(std::shared_ptr<Object> other);
+        void Disconnect(std::shared_ptr<Object> other);
+        bool IsConnected(std::shared_ptr<Object> other);
+        
+        std::vector<WidgetDefinition> GetWidgetDefinitions();
+        
         std::vector<PropertyDefinition> GetFullPropertyDefinitions() { 
             return std::vector<PropertyDefinition> {
-                {"id",          "group-navmesh-node",           PROPERTY_UINT},
-                {"next-id",     "group-navmesh-node",           PROPERTY_UINT},
-                {"prev-id",     "group-navmesh-node",           PROPERTY_UINT},
-                {"left-id",     "group-navmesh-node",           PROPERTY_UINT},
-                {"right-id",    "group-navmesh-node",           PROPERTY_UINT},
-                {"position-x",  "group-navmesh-node-position",  PROPERTY_FLOAT},
-                {"position-y",  "group-navmesh-node-position",  PROPERTY_FLOAT},
-                {"position-z",  "group-navmesh-node-position",  PROPERTY_FLOAT}
+                {"index",       "group-navmesh-node",      PROPERTY_UINT},
+                {"position-x",  "group-navmesh-node-pos",  PROPERTY_FLOAT},
+                {"position-y",  "group-navmesh-node-pos",  PROPERTY_FLOAT},
+                {"position-z",  "group-navmesh-node-pos",  PROPERTY_FLOAT},
             };
         }
     };
     
-    Navmesh (Object* parent) : Navmesh(parent, "new-navmesh") {}
-    Navmesh (Object* parent, std::string name) : Object(parent) {
+    Navmesh(Object* parent) : Navmesh(parent, "new-navmesh") {}
+    Navmesh(Object* parent, std::string name) : Object(parent) {
         properties["name"] = name;
     }
     
@@ -55,10 +69,14 @@ public:
     bool IsEditable() { return true; }
     bool IsCopyable() { return true; }
     
+    std::list<Edge> GetEdges() { return edges; }
+    std::list<Edge> edges;
+    
+    bool IsWidgetedWithChildren() { return true; }
+    std::vector<WidgetDefinition> GetWidgetDefinitions();
+    
     void LoadFromDisk();
     void SaveToDisk();
-    
-    static uint32_t GetNewID();
     
     std::vector<PropertyDefinition> GetListPropertyDefinitions() { 
         return std::vector<PropertyDefinition> {
@@ -70,13 +88,22 @@ public:
     
     std::vector<PropertyDefinition> GetFullPropertyDefinitions() { 
         return std::vector<PropertyDefinition> {
-            {"name", "group-path", PROPERTY_STRING}
+            {"name", "group-navmesh", PROPERTY_STRING}
         };
     }
     
     std::shared_ptr<Object> AddChild() { auto child = std::make_shared<Node>(this); children.push_back(child); return child; }
+    
+    void ReindexChildren() {
+        uint32_t index = 0;
+        for (auto& child : children) {
+            child->SetProperty("index", PropertyValue::UInt(index++));
+        }
+    }
+    
+    void AddChild(std::shared_ptr<Object> child) { children.push_back(child); ReindexChildren(); for (auto& edge : edges) { if (edge.a == child.get() || edge.b == child.get()) edge.dormant = false;} }
+    void RemoveChild(std::shared_ptr<Object> child) { children.remove(child); ReindexChildren(); for (auto& edge : edges) { if (edge.a == child.get() || edge.b == child.get()) edge.dormant = true;} }
 };
-
 
 }
 
