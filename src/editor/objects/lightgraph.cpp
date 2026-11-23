@@ -108,6 +108,11 @@ void LightGraph::SaveToDisk() {
     path += this->parent->GetName();
     path += ".light";
     
+    if (!children.size()) {
+        std::cout << "Skipping saving " << path << " as it would be empty." << std::endl;
+        return;
+    }
+    
     File file (path.c_str(), File::WRITE);
     
     if (!file.is_open()) {
